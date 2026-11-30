@@ -1093,6 +1093,7 @@ input[type='range']:hover::-webkit-slider-thumb {
 }
 .toc-mini button {
   font: inherit;
+  vertical-align: top;
   background: none;
   border: 0;
   padding: 0;

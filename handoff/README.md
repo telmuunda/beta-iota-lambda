@@ -40,6 +40,8 @@ the right place on the site.
 3. Claude replies with one Markdown file that starts with
    `<!-- handoff: T06-A → content/notes/newtons-laws-and-constraints.md -->`.
    Read it, ask for fixes in the same chat if needed, and check the Mongolian.
+   Copy the **raw text** of the reply (the chat's copy button). A Word/PDF
+   export loses the formula markup and cannot be imported.
 4. Bring it back, either way works:
    - **Paste it to Claude Code** (this repository's session) and say
      "import this handoff". It is saved to `handoff/inbox/` and imported.

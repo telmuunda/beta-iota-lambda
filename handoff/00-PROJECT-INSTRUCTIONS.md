@@ -44,7 +44,8 @@ every boxed result without another book.
 ## Output contract (follow exactly)
 
 Your whole reply is one Markdown file. No text before or after it, no code
-fences around it. Its first line is the handoff header copied **exactly** from
+fences around it. Give it as plain text in the chat (not as a Word or PDF
+attachment) so it can be copied exactly. Its first line is the handoff header copied **exactly** from
 the brief:
 
 ```
@@ -77,6 +78,7 @@ olympiads, in 3–5 sentences.
 
 ## Further reading
 - Author, *Title*, chapter N (what it adds).
+(In the Mongolian part keep the heading `## Further reading`; the site translates it.)
 
 <!-- mn -->
 # Монгол гарчиг

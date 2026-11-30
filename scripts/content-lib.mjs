@@ -125,7 +125,8 @@ export function render(md, lang = 'en', { throwOnMathError = false } = {}) {
   marked.use({
     renderer: {
       heading({ tokens, depth }) {
-        const inner = this.parser.parseInline(tokens);
+        let inner = this.parser.parseInline(tokens);
+        if (lang === 'mn' && inner.trim() === 'Further reading') inner = 'Нэмэлт унших материал';
         if (depth === 2) {
           let id = slug(inner);
           if (headings.some((h) => h.id === id)) id += '-' + headings.length;
