@@ -1,14 +1,15 @@
-import { notes, problems, problemOfTheWeek, useProblemBody } from '../lib/content';
+import { notes, problems, problemOfTheWeek, useProblemText } from '../lib/content';
 import { TOPICS, pick, topicNames, useLang } from '../lib/i18n';
 import { href } from '../lib/router';
+import { useTitle } from '../lib/title';
 import { Difficulty, Loading, Prose } from '../components/Prose';
 import { sims } from '../sims';
 
 export default function Home() {
   const { lang, t } = useLang();
   const weekly = problemOfTheWeek();
-  const weeklyBody = useProblemBody(weekly?.id ?? '');
-  const weeklyText = weeklyBody && (weeklyBody[lang] ?? weeklyBody.en);
+  const weeklyText = useProblemText(weekly?.id ?? '', lang);
+  useTitle();
   const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
   return (

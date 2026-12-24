@@ -1,12 +1,14 @@
 import { Suspense } from 'react';
-import { notes } from '../lib/content';
+import { notes, problems } from '../lib/content';
 import { pick, topicNames, useLang } from '../lib/i18n';
 import { href } from '../lib/router';
+import { useTitle } from '../lib/title';
 import { sims, simById } from '../sims';
 import NotFound from './NotFound';
 
 export function LabIndex() {
   const { lang, t } = useLang();
+  useTitle(t.lab);
   return (
     <>
       <p className="kicker">{t.lab}</p>
@@ -33,8 +35,10 @@ export function LabPage({ id }: { id: string }) {
   const { lang, t } = useLang();
   const idx = sims.findIndex((s) => s.id === id);
   const sim = simById(id);
+  useTitle(sim?.title[lang]);
   if (!sim) return <NotFound />;
-  const note = notes.find((n) => n.sim === id);
+  const linkedNotes = notes.filter((n) => n.sim === id);
+  const linkedProblems = problems.filter((p) => p.sim === id);
   const { Component } = sim;
   return (
     <>
@@ -49,10 +53,20 @@ export function LabPage({ id }: { id: string }) {
       <Suspense fallback={<p className="muted">…</p>}>
         <Component />
       </Suspense>
-      {note && (
-        <p className="sans" style={{ fontSize: '0.92rem' }}>
-          {t.seeAlso}: <a href={href('notes', note.id)}>{pick(note.title, lang)}</a>
-        </p>
+      {linkedNotes.length + linkedProblems.length > 0 && (
+        <ul className="see-also">
+          <li>{t.seeAlso}:</li>
+          {linkedNotes.map((n) => (
+            <li key={n.id}>
+              <a href={href('notes', n.id)}>{pick(n.title, lang)}</a>
+            </li>
+          ))}
+          {linkedProblems.map((p) => (
+            <li key={p.id}>
+              <span className="mono muted">№{p.number}</span> <a href={href('problems', p.id)}>{pick(p.title, lang)}</a>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

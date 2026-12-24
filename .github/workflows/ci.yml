@@ -19,5 +19,7 @@ jobs:
         run: npm run check:content
       - name: Type-check
         run: npm run check
+      - name: Tests
+        run: npm test
       - name: Build
         run: npm run build
