@@ -4,6 +4,7 @@ difficulty: 2
 answer: 67.08
 unit: m
 tolerance: 0.01
+notes: projectile-motion
 ---
 
 <!-- en -->
