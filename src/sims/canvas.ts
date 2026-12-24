@@ -123,3 +123,6 @@ export function fmt(x: number, digits = 3) {
   if (x !== 0 && (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3)) return x.toExponential(2);
   return Number(x.toPrecision(digits)).toString();
 }
+
+/** Figures start by themselves unless the reader asked the system for less motion. */
+export const autoplay = () => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

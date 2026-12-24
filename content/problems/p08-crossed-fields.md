@@ -4,6 +4,8 @@ difficulty: 3
 answer: 2.0e5
 unit: m/s
 tolerance: 0.01
+sim: crossed-fields
+notes: electromagnetic-induction
 ---
 
 <!-- en -->

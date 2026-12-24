@@ -1,6 +1,7 @@
 ---
 topic: electromagnetism
 order: 42
+sim: crossed-fields
 summary_en: Use the Lorentz force, Ampère's law and Faraday's law to solve problems on charged-particle motion, motional EMF, inductance and LC oscillations.
 summary_mn: Лоренцын хүч, Амперын хууль, Фарадейн хуулийг ашиглан цэнэгт бөөмийн хөдөлгөөн, хөдөлгөөний ЦХХ, индукцлэл, LC хэлбэлзлийн бодлого бодож сурна.
 ---

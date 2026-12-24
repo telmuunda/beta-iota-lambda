@@ -153,6 +153,11 @@ export function render(md, lang = 'en', { throwOnMathError = false } = {}) {
     text = text.replace(/\\\$/g, '$');
     let html = marked.parse(text, { async: false });
     html = html.replace(/<p>\s*MATHPH(\d+)X\s*<\/p>/g, (_, i) => `<div class="eq">${store[+i]}</div>`);
+    // Mongolian endings follow a formula after a hyphen ("$v$-ээс") and belong on its line. A formula
+    // with several parts may itself need to wrap, so only single-part ones are glued.
+    html = html.replace(/MATHPH(\d+)X-\p{L}+/gu, (all, i) =>
+      store[+i].split('class="katex-base"').length === 2 ? `<span class="glue">${all}</span>` : all,
+    );
     // wide tables scroll inside their own box instead of stretching the page on a phone
     html = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
     return html.replace(/MATHPH(\d+)X/g, (_, i) => store[+i]);

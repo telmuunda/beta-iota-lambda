@@ -20,6 +20,11 @@ test('formulas: inline, display and escaped dollars', () => {
   assert.doesNotMatch(html, /MATHPH/);
 });
 
+test('a Mongolian ending stays attached to its formula', () => {
+  assert.match(render('$v$-ээс хамаарна', 'mn').html, /<span class="glue">.*<\/span>-ээс<\/span> хамаарна/);
+  assert.doesNotMatch(render('$a = b + c$-ээс', 'mn').html, /glue/); // long ones may still wrap
+});
+
 test('a broken formula is reported, not thrown', () => {
   assert.equal(render('$\\frac{1$', 'en').mathErrors.length, 1);
 });

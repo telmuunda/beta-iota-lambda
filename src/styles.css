@@ -462,6 +462,9 @@ h3 {
 .prose blockquote p:last-child {
   margin-bottom: 0;
 }
+.prose .glue {
+  white-space: nowrap;
+}
 .prose .eq {
   margin: 1.1rem 0;
   overflow-x: auto;
