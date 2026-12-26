@@ -16,7 +16,7 @@ answer: 14.36             # optional: numeric answer, in SI units unless `unit` 
 unit: m                   # optional: shown next to the answer box
 tolerance: 0.01           # optional: relative tolerance (default 1%)
 source: IPhO 2019 T1      # optional
-sim: projectile           # optional: link to a Lab figure (projectile | pendulum | orbit)
+sim: projectile           # optional: link to a Lab figure (projectile | pendulum | orbit | crossed-fields | gas | interference)
 notes: projectile-motion  # optional: comma-separated note ids
 author: your-github-name  # optional: credit yourself (several: a, b)
 ---
@@ -120,4 +120,8 @@ This checks every file in `content/`: required fields, both language blocks, hin
 
 ## Adding a simulation
 
-Simulations are React components in `src/sims/`. Register them in `src/sims/index.ts`. Use the helpers in `src/sims/canvas.ts` (`fit`, `ink`, `useFrame`, `arrow`, `hatch`) so figures follow the site's look and dark mode.
+Simulations are React components in `src/sims/`. Register them in `src/sims/index.ts`. Use the helpers in `src/sims/canvas.ts` (`fit`, `ink`, `useFrame`, `arrow`, `hatch`) so figures follow the site's look and dark mode. Put the calculation itself in `src/sims/physics.ts` and test it in `tests/physics.test.ts` against something you know independently (a conservation law, a limiting case, a step-by-step integration).
+
+```bash
+npm test   # needs Node 22.18 or newer
+```

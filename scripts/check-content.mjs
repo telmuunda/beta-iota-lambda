@@ -5,16 +5,19 @@
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, basename } from 'node:path';
-import { TOPICS, splitFront, splitLangs, scanBlocks, render } from './content-lib.mjs';
+import { TOPICS, splitFront, splitLangs, scanBlocks, render, siteLinks } from './content-lib.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const SIMS = [...readFileSync(join(root, 'src/sims/index.ts'), 'utf8').matchAll(/id:\s*'([\w-]+)'/g)].map((m) => m[1]);
 const GITHUB_USER = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
+const idsIn = (sub) => readdirSync(join(root, 'content', sub)).filter((f) => f.endsWith('.md')).map((f) => basename(f, '.md'));
+const PAGES = { notes: idsIn('notes'), problems: idsIn('problems'), lab: SIMS, about: [] };
+
 const errors = [];
 const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 
-/** Formulas, unmatched $, and :::blocks. */
+/** Formulas, unmatched $, :::blocks and links to other pages. */
 function checkText(file, lang, md) {
   const { errors: blockErrors } = scanBlocks(md);
   for (const e of blockErrors) fail(file, `[${lang}] ${e}`);
@@ -22,6 +25,11 @@ function checkText(file, lang, md) {
   for (const e of mathErrors) fail(file, `[${lang}] formula does not render: ${e.message}\n    ${e.tex.trim().slice(0, 80)}`);
   const rest = md.replace(/\$\$[\s\S]+?\$\$/g, '').replace(/(^|[^\\])\$([^$\n]+?)\$/g, '$1');
   if (/(^|[^\\])\$/m.test(rest)) fail(file, `[${lang}] a $ has no closing $ (write \\$ for a literal dollar sign)`);
+  if (/^#+ .*\$/m.test(md)) fail(file, `[${lang}] no formulas in headings: they also appear in menus, as plain text`);
+  for (const link of siteLinks(md)) {
+    const [section, id] = link.split('/');
+    if (link && (!PAGES[section] || (id && !PAGES[section].includes(id)))) fail(file, `[${lang}] link to #/${link}, which does not exist`);
+  }
 }
 
 function checkAuthor(file, front) {

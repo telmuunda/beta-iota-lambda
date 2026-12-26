@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as index from 'virtual:content';
-import type { Loader, NoteBody, NoteMeta, PageBody, ProblemBody, ProblemMeta } from './content-types';
+import type { Loaders, NoteMeta, NoteText, PageText, ProblemMeta, ProblemText } from './content-types';
+import type { Lang } from './i18n';
 
 export type { Localised, NoteMeta, ProblemMeta, Heading } from './content-types';
 export type Note = NoteMeta;
@@ -13,27 +14,34 @@ export type Problem = ProblemMeta;
  */
 export const notes = index.notes as NoteMeta[];
 export const problems = index.problems as ProblemMeta[];
-const noteLoaders = index.noteLoaders as Record<string, Loader<NoteBody>>;
-const problemLoaders = index.problemLoaders as Record<string, Loader<ProblemBody>>;
-const pageLoaders = index.pageLoaders as Record<string, Loader<PageBody>>;
+const noteLoaders = index.noteLoaders as Loaders<NoteText>;
+const problemLoaders = index.problemLoaders as Loaders<ProblemText>;
+const pageLoaders = index.pageLoaders as Loaders<PageText>;
 
-function useLoaded<T>(loader: Loader<T> | undefined): T | null | undefined {
-  const [state, setState] = useState<{ loader?: Loader<T>; value: T | null | undefined }>({ value: undefined });
+/**
+ * undefined while loading, null if missing. Falls back to English (then Mongolian) when a text is
+ * not translated. While the other language loads the current one stays up, so the page does not
+ * collapse and lose the reader's place.
+ */
+function useText<T>(loaders: Loaders<T>, id: string, lang: Lang): T | null | undefined {
+  const byLang = loaders[id];
+  const loader = byLang && (byLang[lang] ?? byLang.en ?? byLang.mn);
+  const [state, setState] = useState<{ id: string; value: T | null }>();
   useEffect(() => {
-    let live = true;
     if (!loader) return;
-    loader().then((m) => live && setState({ loader, value: m.default }));
+    let live = true;
+    loader().then((m) => live && setState({ id, value: m.default }));
     return () => {
       live = false;
     };
-  }, [loader]);
-  return state.loader === loader ? state.value : undefined;
+  }, [id, loader]);
+  if (!loader) return null;
+  return state?.id === id ? state.value : undefined;
 }
 
-/** undefined while loading, null if missing. */
-export const useNoteBody = (id: string) => useLoaded<NoteBody>(noteLoaders[id]);
-export const useProblemBody = (id: string) => useLoaded<ProblemBody>(problemLoaders[id]);
-export const usePageBody = (id: string) => useLoaded<PageBody>(pageLoaders[id]);
+export const useNoteText = (id: string, lang: Lang) => useText(noteLoaders, id, lang);
+export const useProblemText = (id: string, lang: Lang) => useText(problemLoaders, id, lang);
+export const usePageText = (id: string, lang: Lang) => useText(pageLoaders, id, lang);
 
 /** Changes every Monday; deterministic so everyone sees the same one. */
 export function problemOfTheWeek(): ProblemMeta | undefined {

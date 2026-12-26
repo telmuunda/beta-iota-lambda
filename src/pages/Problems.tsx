@@ -1,19 +1,36 @@
 import { useState } from 'react';
-import { problems, notes, useProblemBody, type Problem } from '../lib/content';
+import { problems, notes, useProblemText, type Problem } from '../lib/content';
 import { TOPICS, pick, topicNames, useLang, type Topic } from '../lib/i18n';
 import { href } from '../lib/router';
+import { parseNumber } from '../lib/number';
+import { useTitle } from '../lib/title';
 import { useSolved } from '../lib/progress';
 import { Difficulty, Loading, Prose } from '../components/Prose';
 import { Byline } from '../components/Byline';
+import { Check } from '../components/Control';
 import { simById } from '../sims';
 import NotFound from './NotFound';
+
+interface Filter {
+  topic: Topic | 'all';
+  level: number; // 0 = any
+  unsolved: boolean;
+}
+// survives opening a problem and coming back
+let lastFilter: Filter = { topic: 'all', level: 0, unsolved: false };
 
 export function ProblemIndex() {
   const { lang, t } = useLang();
   const { solved } = useSolved();
-  const [topic, setTopic] = useState<Topic | 'all'>('all');
+  const [filter, setFilter] = useState(lastFilter);
+  const change = (f: Partial<Filter>) => setFilter((lastFilter = { ...filter, ...f }));
+  const { topic, level, unsolved } = filter;
   const used = TOPICS.filter((tp) => problems.some((p) => p.topic === tp));
-  const shown = problems.filter((p) => topic === 'all' || p.topic === topic);
+  const done = problems.filter((p) => solved.includes(p.id)).length;
+  const shown = problems.filter(
+    (p) => (topic === 'all' || p.topic === topic) && (!level || p.difficulty === level) && !(unsolved && solved.includes(p.id)),
+  );
+  useTitle(t.problems);
 
   return (
     <>
@@ -21,23 +38,47 @@ export function ProblemIndex() {
       <h1>{t.problems}</h1>
       <p className="lede">{t.problemsIntro}</p>
       <div className="filters" role="group" aria-label={t.topic}>
-        <button aria-pressed={topic === 'all'} onClick={() => setTopic('all')}>
+        <button aria-pressed={topic === 'all'} onClick={() => change({ topic: 'all' })}>
           {t.all} <span className="muted">{problems.length}</span>
         </button>
         {used.map((tp) => (
-          <button key={tp} aria-pressed={topic === tp} onClick={() => setTopic(tp)}>
+          <button key={tp} aria-pressed={topic === tp} onClick={() => change({ topic: tp })}>
             {topicNames[lang][tp]} <span className="muted">{problems.filter((p) => p.topic === tp).length}</span>
           </button>
         ))}
+      </div>
+      <div className="filters" role="group" aria-label={t.difficulty}>
+        {[0, 1, 2, 3].map((l) => (
+          <button key={l} aria-pressed={level === l} onClick={() => change({ level: l })}>
+            {l ? (
+              <>
+                <Difficulty level={l} /> {t.level[l]}
+              </>
+            ) : (
+              t.anyLevel
+            )}
+          </button>
+        ))}
+        {done > 0 && (
+          <Check
+            label={
+              <>
+                {t.hideSolved} <span className="muted">{`${done}/${problems.length}`}</span>
+              </>
+            }
+            checked={unsolved}
+            onChange={(v) => change({ unsolved: v })}
+          />
+        )}
       </div>
       <table className="ptable">
         <thead>
           <tr>
             <th>№</th>
-            <th></th>
+            <th>{t.problemHead}</th>
             <th className="ptopic">{t.topic}</th>
             <th>{t.difficulty}</th>
-            <th></th>
+            <th aria-label={t.solved}></th>
           </tr>
         </thead>
         <tbody>
@@ -56,18 +97,9 @@ export function ProblemIndex() {
           ))}
         </tbody>
       </table>
+      {shown.length === 0 && <p className="muted sans">{t.noMatch}</p>}
     </>
   );
-}
-
-function parseNumber(raw: string): number | null {
-  const s = raw
-    .trim()
-    .replace(/\s+/g, '')
-    .replace(',', '.')
-    .replace(/[×x·*]10\^?(-?\d+)/i, 'e$1');
-  if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) return null;
-  return Number(s);
 }
 
 function AnswerBox({ p }: { p: Problem }) {
@@ -79,9 +111,9 @@ function AnswerBox({ p }: { p: Problem }) {
 
   const check = (e: React.FormEvent) => {
     e.preventDefault();
-    const x = parseNumber(value);
-    if (x === null) return setVerdict('nan');
-    const err = Math.abs(x - p.answer!) / Math.abs(p.answer!);
+    const xs = parseNumber(value);
+    if (!xs.length) return setVerdict('nan');
+    const err = Math.min(...xs.map((x) => Math.abs(x - p.answer!))) / Math.abs(p.answer!);
     if (err <= p.tolerance) {
       setVerdict('ok');
       markSolved(p.id);
@@ -120,9 +152,9 @@ export function ProblemPage({ id }: { id: string }) {
   const { lang, t } = useLang();
   const idx = problems.findIndex((x) => x.id === id);
   const p = problems[idx];
-  const body = useProblemBody(id);
+  const text = useProblemText(id, lang);
+  useTitle(p && `№${p.number} ${pick(p.title, lang)}`);
   if (!p) return <NotFound />;
-  const text = body && (body[lang] ?? body.en ?? body.mn);
   const sim = simById(p.sim);
   const linked = notes.filter((n) => p.notes.includes(n.id));
   const prev = problems[idx - 1],
@@ -164,15 +196,19 @@ export function ProblemPage({ id }: { id: string }) {
         </details>
       )}
       {(sim || linked.length > 0) && (
-        <p className="sans" style={{ marginTop: '2rem', fontSize: '0.92rem' }}>
-          {t.seeAlso}:{' '}
+        <ul className="see-also">
+          <li>{t.seeAlso}:</li>
           {linked.map((n) => (
-            <a key={n.id} href={href('notes', n.id)} style={{ marginRight: '1rem' }}>
-              {pick(n.title, lang)}
-            </a>
+            <li key={n.id}>
+              <a href={href('notes', n.id)}>{pick(n.title, lang)}</a>
+            </li>
           ))}
-          {sim && <a href={href('lab', sim.id)}>{sim.title[lang]}</a>}
-        </p>
+          {sim && (
+            <li>
+              <a href={href('lab', sim.id)}>{sim.title[lang]}</a>
+            </li>
+          )}
+        </ul>
       )}
       <hr className="rule" />
       <nav className="sans" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.92rem' }}>

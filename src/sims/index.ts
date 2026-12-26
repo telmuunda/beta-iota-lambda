@@ -40,6 +40,36 @@ export const sims: SimInfo[] = [
     },
     Component: lazy(() => import('./OrbitSim')),
   },
+  {
+    id: 'crossed-fields',
+    topic: 'electromagnetism',
+    title: { en: 'A charge in crossed fields', mn: 'Огтлолцсон орон дахь цэнэг' },
+    blurb: {
+      en: 'Push a proton up and it drifts sideways: the cycloid, and the frame where it is just a circle.',
+      mn: 'Протоныг дээш түлхэхэд хажуу тийш зөөгдөнө: циклоид, мөн түүнийг энгийн тойрог болгодог тооллын систем.',
+    },
+    Component: lazy(() => import('./CrossedFieldsSim')),
+  },
+  {
+    id: 'gas',
+    topic: 'thermo',
+    title: { en: 'A gas finds its temperature', mn: 'Хий температураа олох нь' },
+    blurb: {
+      en: 'Collisions alone turn equal speeds into Maxwell’s distribution and share the energy out fairly.',
+      mn: 'Зөвхөн мөргөлтүүд ижил хурдыг Максвеллийн тархалт болгож, энергийг тэнцүү хуваана.',
+    },
+    Component: lazy(() => import('./GasSim')),
+  },
+  {
+    id: 'interference',
+    topic: 'optics',
+    title: { en: 'Interference from N slits', mn: 'N ангархайн интерференц' },
+    blurb: {
+      en: 'From two slits to a grating, with the phasors that explain every bright and dark line.',
+      mn: 'Хоёр ангархайгаас дифракцийн тор хүртэл, гэгээтэй харанхуй зурвас бүрийг тайлбарлах фазоруудтай нь.',
+    },
+    Component: lazy(() => import('./InterferenceSim')),
+  },
 ];
 
 export const simById = (id?: string) => sims.find((s) => s.id === id);

@@ -1,6 +1,7 @@
-import { notes, problems, useNoteBody } from '../lib/content';
+import { notes, problems, useNoteText } from '../lib/content';
 import { pick, topicNames, useLang } from '../lib/i18n';
 import { href } from '../lib/router';
+import { useTitle } from '../lib/title';
 import { Loading, Prose } from '../components/Prose';
 import { Byline } from '../components/Byline';
 import { simById } from '../sims';
@@ -8,6 +9,7 @@ import NotFound from './NotFound';
 
 export function NoteIndex() {
   const { lang, t } = useLang();
+  useTitle(t.notes);
   return (
     <>
       <p className="kicker">{t.notes}</p>
@@ -37,11 +39,13 @@ export function NotePage({ id }: { id: string }) {
 function NoteArticle({ id }: { id: string }) {
   const { lang, t } = useLang();
   const note = notes.find((n) => n.id === id)!;
-  const body = useNoteBody(id);
-  const text = body && (body[lang] ?? body.en ?? body.mn);
-  const related = problems.filter((p) => p.topic === note.topic || p.notes.includes(note.id));
+  const text = useNoteText(id, lang);
+  useTitle(pick(note.title, lang));
+  // problems written for this note; if there are none yet, anything on the topic
+  const linked = problems.filter((p) => p.notes.includes(note.id));
+  const related = linked.length ? linked : problems.filter((p) => p.topic === note.topic);
   const sim = simById(note.sim);
-  const missing = lang === 'mn' && body && !body.mn;
+  const missing = lang === 'mn' && !note.langs.includes('mn');
   const jump = (hid: string) => document.getElementById(hid)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
@@ -81,7 +85,7 @@ function NoteArticle({ id }: { id: string }) {
           )}
           {related.length > 0 && (
             <>
-              <h4>{t.relatedProblems}</h4>
+              <h4>{linked.length ? t.linkedProblems : t.relatedProblems}</h4>
               <ul>
                 {related.map((p) => (
                   <li key={p.id}>

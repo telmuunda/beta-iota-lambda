@@ -1,10 +1,12 @@
 /*
  * Vite plugin: reads content/ at build time and serves it as virtual modules.
  *
- *   virtual:content                → lightweight index (titles, topics, answers…)
- *   virtual:content/note/<id>      → one note's rendered HTML (loaded on demand)
- *   virtual:content/problem/<id>   → one problem's statement / hint / solution
- *   virtual:content/page/<id>      → a static page such as "about"
+ *   virtual:content                       → lightweight index (titles, topics, answers…)
+ *   virtual:content/note/<id>/<lang>      → one note's rendered HTML (loaded on demand)
+ *   virtual:content/problem/<id>/<lang>   → one problem's statement / hint / solution
+ *   virtual:content/page/<id>/<lang>      → a static page such as "about"
+ *
+ * Languages are separate modules so a reader only downloads the one they read.
  *
  * KaTeX and Markdown run here, in Node — none of it is shipped to the browser.
  */
@@ -89,39 +91,40 @@ export default function contentPlugin({ root = process.cwd() } = {}) {
       if (key === PREFIX) {
         const notes = files('notes').map((p) => noteMeta(this, p)).sort((a, b) => a.order - b.order);
         const problems = files('problems').map((p) => problemMeta(this, p)).sort((a, b) => a.number - b.number);
-        const loaders = (kind, ids) =>
-          '{' + ids.map((i) => `${JSON.stringify(i)}: () => import(${JSON.stringify(`${PREFIX}/${kind}/${i}`)})`).join(',\n') + '}';
+        const pages = files('pages').map((p) => ({ id: id(p), langs: Object.keys(splitLangs(read(this, p))) }));
+        const loaders = (kind, items) => {
+          const byLang = (i) => i.langs.map((l) => `${l}: () => import(${JSON.stringify(`${PREFIX}/${kind}/${i.id}/${l}`)})`);
+          return '{' + items.map((i) => `${JSON.stringify(i.id)}: { ${byLang(i).join(', ')} }`).join(',\n') + '}';
+        };
         return [
           `export const notes = ${JSON.stringify(notes)};`,
           `export const problems = ${JSON.stringify(problems)};`,
-          `export const noteLoaders = ${loaders('note', notes.map((n) => n.id))};`,
-          `export const problemLoaders = ${loaders('problem', problems.map((p) => p.id))};`,
-          `export const pageLoaders = ${loaders('page', files('pages').map(id))};`,
+          `export const noteLoaders = ${loaders('note', notes)};`,
+          `export const problemLoaders = ${loaders('problem', problems)};`,
+          `export const pageLoaders = ${loaders('page', pages)};`,
         ].join('\n');
       }
 
-      const [, kind, name] = key.match(/^virtual:content\/(note|problem|page)\/(.+)$/) ?? [];
+      const [, kind, name, lang] = key.match(/^virtual:content\/(note|problem|page)\/(.+)\/(en|mn)$/) ?? [];
       const path = join(dir, kind === 'page' ? 'pages' : kind + 's', name + '.md');
       if (!kind || !existsSync(path)) return 'export default null;';
       const raw = read(this, path);
       const { body } = splitFront(raw) ?? { body: raw };
-      const langs = splitLangs(body);
-      const out = {};
-      for (const [lang, md] of Object.entries(langs)) {
-        if (kind === 'problem') {
-          const parts = problemParts(md);
-          out[lang] = {};
-          for (const part of ['statement', 'hint', 'solution']) {
-            const r = render(parts[part], lang);
-            warnMath(this, path, lang, r);
-            out[lang][part] = r.html;
-          }
-        } else {
-          const { title, rest } = takeTitle(md);
-          const r = render(rest, lang);
-          warnMath(this, path, lang, r);
-          out[lang] = { title, html: r.html, headings: r.headings };
-        }
+      const md = splitLangs(body)[lang];
+      if (!md) return 'export default null;';
+      const html = (text) => {
+        const r = render(text, lang);
+        warnMath(this, path, lang, r);
+        return r;
+      };
+      let out;
+      if (kind === 'problem') {
+        const { statement, hint, solution } = problemParts(md);
+        out = { statement: html(statement).html, hint: html(hint).html, solution: html(solution).html };
+      } else {
+        const { title, rest } = takeTitle(md);
+        const r = html(rest);
+        out = { title, html: r.html, headings: r.headings };
       }
       return `export default ${JSON.stringify(out)};`;
     },

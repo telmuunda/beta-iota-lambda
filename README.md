@@ -25,9 +25,10 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ — host it anywhere (e.g. GitHub Pages)
 npm run check:content   # check notes and problems for mistakes
+npm test                # test the simulations' physics and the answer checker (Node 22.18+)
 ```
 
-Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`). Every pull request runs the content check, the type-check and the build (`.github/workflows/ci.yml`).
+Every push to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`). Every pull request runs the content check, the type-check, the tests and the build (`.github/workflows/ci.yml`).
 
 ## Stack
 

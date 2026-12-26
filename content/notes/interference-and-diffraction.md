@@ -1,6 +1,7 @@
 ---
 topic: optics
 order: 61
+sim: interference
 summary_en: Predict interference and diffraction patterns from path differences and phasors, from Young's slits and thin films to gratings and the resolving limit of a telescope.
 summary_mn: Замын ялгавар ба фазорын аргаар Юнгийн ангархай, нимгэн хальснаас эхлээд дифракцийн тор, дурангийн ялгах чадварын хязгаар хүртэлх интерференц, дифракцийн дүр зургийг урьдчилан тооцоолно.
 ---

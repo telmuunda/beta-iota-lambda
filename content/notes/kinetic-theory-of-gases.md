@@ -1,6 +1,7 @@
 ---
 topic: thermo
 order: 50
+sim: gas
 summary_en: Derive the pressure and temperature of a gas from molecular motion, use equipartition to find heat capacities, and work with the Maxwell distribution and the barometric formula.
 summary_mn: Хийн даралт, температурыг молекулын хөдөлгөөнөөс гаргаж, энергийн тэнцүү хуваарилалтаар дулаан багтаамжийг олж, Максвеллийн тархалт ба барометрийн томьёог хэрэглэж сурна.
 ---

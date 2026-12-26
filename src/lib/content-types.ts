@@ -37,9 +37,19 @@ export interface Heading {
   text: string;
 }
 
-/** Pre-rendered HTML, per language. */
-export type NoteBody = Partial<Record<Lang, { title: string; html: string; headings: Heading[] }>>;
-export type PageBody = NoteBody;
-export type ProblemBody = Partial<Record<Lang, { statement: string; hint: string; solution: string }>>;
+/** Pre-rendered HTML, in one language. */
+export interface NoteText {
+  title: string;
+  html: string;
+  headings: Heading[];
+}
+export type PageText = NoteText;
+export interface ProblemText {
+  statement: string;
+  hint: string;
+  solution: string;
+}
 
 export type Loader<T> = () => Promise<{ default: T | null }>;
+/** id → language → loader */
+export type Loaders<T> = Record<string, Partial<Record<Lang, Loader<T>>>>;

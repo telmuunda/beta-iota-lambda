@@ -4,6 +4,7 @@ difficulty: 2
 answer: 3.067
 unit: m/s
 tolerance: 0.01
+notes: momentum-and-collisions
 ---
 
 <!-- en -->

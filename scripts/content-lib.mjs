@@ -42,6 +42,9 @@ export function takeTitle(md) {
 export const list = (s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : []);
 export const authorList = (s) => list(s).map((a) => a.replace(/^@/, ''));
 
+/** Links to other pages of the site: `[text](#/notes/kepler-problem)`. */
+export const siteLinks = (md) => [...md.matchAll(/\]\(#\/?([^)\s]*)\)/g)].map((m) => m[1]);
+
 /* ---------- special blocks ---------- */
 
 /*
@@ -89,6 +92,10 @@ export function scanBlocks(md) {
 
 /* ---------- Markdown + TeX ---------- */
 
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+/** HTML → plain text, for places that are not rendered as HTML (menus, page titles). */
+const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e]);
+
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function slug(text) {
@@ -96,7 +103,6 @@ export function slug(text) {
     'h-' +
     text
       .toLowerCase()
-      .replace(/<[^>]+>/g, '')
       .replace(/[^\p{L}\p{N}]+/gu, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 60)
@@ -128,9 +134,10 @@ export function render(md, lang = 'en', { throwOnMathError = false } = {}) {
         let inner = this.parser.parseInline(tokens);
         if (lang === 'mn' && inner.trim() === 'Further reading') inner = 'Нэмэлт унших материал';
         if (depth === 2) {
-          let id = slug(inner);
+          const text = plain(inner);
+          let id = slug(text);
           if (headings.some((h) => h.id === id)) id += '-' + headings.length;
-          headings.push({ id, text: inner.replace(/<[^>]+>/g, '') });
+          headings.push({ id, text });
           return `<h2 id="${id}">${inner}</h2>\n`;
         }
         return `<h${depth}>${inner}</h${depth}>\n`;
@@ -146,6 +153,13 @@ export function render(md, lang = 'en', { throwOnMathError = false } = {}) {
     text = text.replace(/\\\$/g, '$');
     let html = marked.parse(text, { async: false });
     html = html.replace(/<p>\s*MATHPH(\d+)X\s*<\/p>/g, (_, i) => `<div class="eq">${store[+i]}</div>`);
+    // Mongolian endings follow a formula after a hyphen ("$v$-ээс") and belong on its line. A formula
+    // with several parts may itself need to wrap, so only single-part ones are glued.
+    html = html.replace(/MATHPH(\d+)X-\p{L}+/gu, (all, i) =>
+      store[+i].split('class="katex-base"').length === 2 ? `<span class="glue">${all}</span>` : all,
+    );
+    // wide tables scroll inside their own box instead of stretching the page on a phone
+    html = html.replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
     return html.replace(/MATHPH(\d+)X/g, (_, i) => store[+i]);
   };
 
